@@ -1,0 +1,56 @@
+*filter
+:INPUT DROP [0:0]
+:FORWARD DROP [0:0]
+:OUTPUT ACCEPT [0:0]
+
+# ICMP to firewall itself
+-A INPUT -p icmp --icmp-type echo-request -j ACCEPT
+-A INPUT -p icmp --icmp-type echo-reply -j ACCEPT
+
+# ── Zone isolation — DROP before general ICMP allows ─────────────────────────
+# Block ALL traffic from gateway DMZ to red zone
+-A FORWARD -s 10.1.0.0/24 -d 10.4.0.0/24 -j DROP
+# Block ALL traffic from gateway DMZ to green zone
+-A FORWARD -s 10.1.0.0/24 -d 10.3.0.0/24 -j DROP
+# Block ALL traffic from service-X to red zone
+-A FORWARD -s 10.2.0.0/24 -d 10.4.0.0/24 -j DROP
+# Block ALL traffic from red zone to service-X
+-A FORWARD -s 10.4.0.0/24 -d 10.2.0.0/24 -j DROP
+
+# ── General ICMP forwarding (between non-blocked zones) ──────────────────────
+-A FORWARD -p icmp --icmp-type echo-request -j ACCEPT
+-A FORWARD -p icmp --icmp-type echo-reply -j ACCEPT
+
+# ── Yellow zone (gateway DMZ) — policy table 4 ───────────────────────────────
+# Syslog to security zone
+-A FORWARD -s 10.1.0.0/24 -d 10.2.1.0/24 -p udp --dport 514 -j ACCEPT
+# HTTP/HTTPS to service-X zone
+-A FORWARD -s 10.1.0.0/24 -d 10.2.0.0/24 -p tcp -m multiport --dports 80,443 -j ACCEPT
+
+# ── Blue zone (service-X) — policy table 5 ───────────────────────────────────
+# DNS and syslog to gateway DMZ
+-A FORWARD -s 10.2.0.0/24 -d 10.1.0.0/24 -p udp -m multiport --dports 53,514 -j ACCEPT
+# Syslog to security zone
+-A FORWARD -s 10.2.0.0/24 -d 10.2.1.0/24 -p udp --dport 514 -j ACCEPT
+# Web services to green zone
+-A FORWARD -s 10.2.0.0/24 -d 10.3.0.0/24 -p tcp -m multiport --dports 80,443 -j ACCEPT
+
+# ── Security infrastructure — policy table 6 ─────────────────────────────────
+# Administrative SSH from security zone to any host
+-A FORWARD -s 10.2.1.0/24 -p tcp --dport 22 -j ACCEPT
+# Wazuh agent communication to green zone
+-A FORWARD -s 10.2.1.0/24 -d 10.3.0.0/24 -p tcp --dport 8080 -j ACCEPT
+# HIDS agent communication to gateway DMZ
+-A FORWARD -s 10.2.1.0/24 -d 10.1.0.0/24 -p tcp --dport 1514 -j ACCEPT
+# HIDS agent communication to service-X zone
+-A FORWARD -s 10.2.1.0/24 -d 10.2.0.0/24 -p tcp --dport 1514 -j ACCEPT
+
+# ── Vulnerability scanner (Nessus) ───────────────────────────────────────────
+# Nessus scans to green zone
+-A FORWARD -s 10.2.1.50 -d 10.3.0.0/24 -j ACCEPT
+# Nessus scans to red zone
+-A FORWARD -s 10.2.1.50 -d 10.4.0.0/24 -j ACCEPT
+# Nessus return traffic
+-A FORWARD -d 10.2.1.50 -j ACCEPT
+
+COMMIT

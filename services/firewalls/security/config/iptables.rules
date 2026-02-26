@@ -1,0 +1,30 @@
+*filter
+:INPUT DROP [0:0]
+:FORWARD DROP [0:0]
+:OUTPUT ACCEPT [0:0]
+
+# ICMP to firewall
+-A INPUT -p icmp --icmp-type echo-request -j ACCEPT
+-A INPUT -p icmp --icmp-type echo-reply -j ACCEPT
+
+# ICMP forwarding between zones
+-A FORWARD -p icmp --icmp-type echo-request -j ACCEPT
+-A FORWARD -p icmp --icmp-type echo-reply -j ACCEPT
+
+# Policy table 8 rules
+# Syslog to SIEM
+-A FORWARD -d 10.2.1.30 -p udp --dport 514 -j ACCEPT
+# Wazuh agent communication from green zone to EDR
+-A FORWARD -s 10.3.0.0/24 -d 10.2.1.10 -p tcp --dport 8080 -j ACCEPT
+# Kibana UI access from internal networks
+-A FORWARD -s 10.0.0.0/8 -d 10.2.1.30 -p tcp --dport 5601 -j ACCEPT
+# Elasticsearch access from internal networks
+-A FORWARD -s 10.0.0.0/8 -d 10.2.1.30 -p tcp --dport 9200 -j ACCEPT
+# Vulnerability scanner outbound
+-A FORWARD -s 10.2.1.50 -j ACCEPT
+# Vulnerability scanner return traffic
+-A FORWARD -d 10.2.1.50 -j ACCEPT
+# Drop remaining traffic to security zone
+-A FORWARD -d 10.2.1.0/24 -j DROP
+
+COMMIT

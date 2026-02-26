@@ -1,10 +1,16 @@
-FROM ubuntu:20.04
+﻿FROM ubuntu:20.04
+ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update && apt-get install -y \
     iproute2 \
     net-tools \
     iputils-ping \
     curl \
     wget \
-    vim
+    netcat \
+    traceroute \
+    vim \
+    && rm -rf /var/lib/apt/lists/*
 
-CMD ["tail", "-f", "/dev/null"]
+COPY entrypoint.sh /
+RUN chmod +x /entrypoint.sh
+ENTRYPOINT ["/entrypoint.sh"]

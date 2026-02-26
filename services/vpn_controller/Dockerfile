@@ -1,11 +1,14 @@
-FROM ubuntu:20.04
+﻿FROM ubuntu:20.04
+ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update && apt-get install -y \
     openvpn \
     easy-rsa \
     iproute2 \
     net-tools \
-    iputils-ping
+    iputils-ping \
+    && rm -rf /var/lib/apt/lists/*
 
 COPY config/ /etc/openvpn/
-
-CMD ["tail", "-f", "/dev/null"]
+COPY entrypoint.sh /
+RUN chmod +x /entrypoint.sh
+ENTRYPOINT ["/entrypoint.sh"]

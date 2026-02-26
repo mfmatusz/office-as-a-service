@@ -1,0 +1,16 @@
+# Environment variables / secrets
+.env
+*.secrets
+
+# Editor directories
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Docker build cache
+.dockerignore

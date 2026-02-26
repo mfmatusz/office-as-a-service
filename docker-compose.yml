@@ -1,234 +1,313 @@
 version: '3.8'
 
 networks:
- # Gateway DMZ
- gateway_dmz:
-   ipam:
-     config:
-       - subnet: 10.1.0.0/24
+  # Gateway DMZ — internet-facing perimeter zone
+  gateway_dmz:
+    ipam:
+      config:
+        - subnet: 10.1.0.0/24
 
- # Service X 
- service_x:
-   ipam:
-     config:
-       - subnet: 10.2.0.0/24
+  # Service-X zone — internal application services
+  service_x:
+    ipam:
+      config:
+        - subnet: 10.2.0.0/24
 
- # DMZ #2
- dmz_2:
-   ipam:
-     config:
-       - subnet: 10.2.2.0/24
+  # DMZ #2 — secondary DMZ hosting VPN and web-facing services
+  dmz_2:
+    ipam:
+      config:
+        - subnet: 10.2.2.0/24
 
- # Security Infrastructure
- security:
-   ipam:
-     config:
-       - subnet: 10.2.1.0/24
+  # Security infrastructure — SIEM, EDR, vulnerability scanner
+  security:
+    ipam:
+      config:
+        - subnet: 10.2.1.0/24
 
- # Green Server
- green:
-   ipam:
-     config:
-       - subnet: 10.3.0.0/24
+  # Green zone — trusted internal hosts
+  green:
+    ipam:
+      config:
+        - subnet: 10.3.0.0/24
 
- # Red Server
- red:
-   ipam:
-     config:
-       - subnet: 10.4.0.0/24
+  # Red zone — isolated/untrusted hosts
+  red:
+    ipam:
+      config:
+        - subnet: 10.4.0.0/24
+
+  # Remote office — connected via IPSec IKEv2 site-to-site VPN
+  remote_office:
+    ipam:
+      config:
+        - subnet: 192.168.0.0/24
 
 services:
- # Main Firewall
- main_firewall:
-   build: ./services/firewalls/main
-   cap_add:
-     - NET_ADMIN
-   networks:
-     gateway_dmz:
-       ipv4_address: 10.1.0.2
-     service_x:
-       ipv4_address: 10.2.0.2
-     green:
-       ipv4_address: 10.3.0.2
-     red:
-       ipv4_address: 10.4.0.2
+  # ── Firewalls ─────────────────────────────────────────────────────────────
 
- # Gateway DMZ
- gateway_firewall:
-   build: ./services/firewalls/gateway
-   cap_add:
-     - NET_ADMIN
-   networks:
-     gateway_dmz:
-       ipv4_address: 10.1.0.1
+  main_firewall:
+    build: ./services/firewalls/main
+    restart: unless-stopped
+    privileged: true
+    sysctls:
+      - net.ipv4.ip_forward=1
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+    networks:
+      gateway_dmz:
+        ipv4_address: 10.1.0.3
+      service_x:
+        ipv4_address: 10.2.0.3
+      green:
+        ipv4_address: 10.3.0.3
+      red:
+        ipv4_address: 10.4.0.3
 
- gateway_router:
-   build: ./services/routers/gateway
-   cap_add:
-     - NET_ADMIN
-   networks:
-     gateway_dmz:
-       ipv4_address: 10.1.0.10
+  gateway_firewall:
+    build: ./services/firewalls/gateway
+    restart: unless-stopped
+    privileged: true
+    sysctls:
+      - net.ipv4.ip_forward=1
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+    environment:
+      - IPSEC_PSK=${IPSEC_PSK}
+    networks:
+      gateway_dmz:
+        ipv4_address: 10.1.0.2
 
- gateway_nids:
-   build: ./services/nids/gateway
-   networks:
-     gateway_dmz:
-       ipv4_address: 10.1.0.20
+  dmz2_firewall:
+    build: ./services/firewalls/dmz2
+    restart: unless-stopped
+    privileged: true
+    sysctls:
+      - net.ipv4.ip_forward=1
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+    networks:
+      dmz_2:
+        ipv4_address: 10.2.2.2
+      service_x:
+        ipv4_address: 10.2.0.5
 
- dns:
-   build: ./services/dns
-   networks:
-     gateway_dmz:
-       ipv4_address: 10.1.0.30
+  security_firewall:
+    build: ./services/firewalls/security
+    restart: unless-stopped
+    privileged: true
+    sysctls:
+      - net.ipv4.ip_forward=1
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+    networks:
+      security:
+        ipv4_address: 10.2.1.2
+      service_x:
+        ipv4_address: 10.2.0.4
 
- # Service X
- service_x_router:
-   build: ./services/routers/service_x
-   cap_add:
-     - NET_ADMIN
-   networks:
-     service_x:
-       ipv4_address: 10.2.0.1
+  ro_firewall:
+    build: ./services/firewalls/ro
+    restart: unless-stopped
+    privileged: true
+    sysctls:
+      - net.ipv4.ip_forward=1
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+    environment:
+      - IPSEC_PSK=${IPSEC_PSK}
+    networks:
+      remote_office:
+        ipv4_address: 192.168.0.2
 
- service_x_nids:
-   build: ./services/nids/service_x
-   networks:
-     service_x:
-       ipv4_address: 10.2.0.10
+  red_firewall:
+    build: ./services/firewalls/red
+    restart: unless-stopped
+    privileged: true
+    sysctls:
+      - net.ipv4.ip_forward=1
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+    networks:
+      red:
+        ipv4_address: 10.4.0.2
 
- # DMZ #2
- dmz2_firewall:
-   build: ./services/firewalls/dmz2
-   cap_add:
-     - NET_ADMIN
-   networks:
-     dmz_2:
-       ipv4_address: 10.2.2.1
+  # ── Network services ──────────────────────────────────────────────────────
 
- dmz2_nids:
-   build: ./services/nids/dmz2
-   networks:
-     dmz_2:
-       ipv4_address: 10.2.2.40
+  gateway_nids:
+    build: ./services/nids/gateway
+    restart: unless-stopped
+    cap_add:
+      - NET_ADMIN
+    networks:
+      gateway_dmz:
+        ipv4_address: 10.1.0.20
 
- vpn_controller:
-   build: ./services/vpn_controller
-   networks:
-     dmz_2:
-       ipv4_address: 10.2.2.50
+  gateway_dns:
+    build: ./services/dns/gateway
+    restart: unless-stopped
+    cap_add:
+      - NET_ADMIN
+    networks:
+      gateway_dmz:
+        ipv4_address: 10.1.0.30
 
- # Security Infrastructure
- security_firewall:
-   build: ./services/firewalls/security
-   cap_add:
-     - NET_ADMIN
-   networks:
-     security:
-       ipv4_address: 10.2.1.1
+  service_x_dns:
+    build: ./services/dns/service_x
+    restart: unless-stopped
+    cap_add:
+      - NET_ADMIN
+    networks:
+      service_x:
+        ipv4_address: 10.2.0.30
 
- security_nids:
-   build: ./services/nids/security
-   networks:
-     security:
-       ipv4_address: 10.2.1.40
+  service_x_nids:
+    build: ./services/nids/service_x
+    restart: unless-stopped
+    cap_add:
+      - NET_ADMIN
+    networks:
+      service_x:
+        ipv4_address: 10.2.0.10
 
- edr:
-   build: ./services/security/edr
-   networks:
-     security:
-       ipv4_address: 10.2.1.10
+  vpn_controller:
+    build: ./services/vpn_controller
+    restart: unless-stopped
+    cap_add:
+      - NET_ADMIN
+    networks:
+      dmz_2:
+        ipv4_address: 10.2.2.50
 
- siem:
-   build: ./services/security/siem
-   networks:
-     security:
-       ipv4_address: 10.2.1.30
+  # ── Security infrastructure ───────────────────────────────────────────────
 
- log_collector:
-   build: ./services/security/log_collector
-   networks:
-     security:
-       ipv4_address: 10.2.1.20
+  edr:
+    build: ./services/security/edr
+    restart: unless-stopped
+    cap_add:
+      - NET_ADMIN
+    networks:
+      security:
+        ipv4_address: 10.2.1.10
 
- security_host1:
-   build: ./services/hosts/security
-   networks:
-     security:
-       ipv4_address: 10.2.1.100
+  siem:
+    build: ./services/security/siem
+    restart: unless-stopped
+    cap_add:
+      - NET_ADMIN
+    networks:
+      security:
+        ipv4_address: 10.2.1.30
 
- security_host2:
-   build: ./services/hosts/security
-   networks:
-     security:
-       ipv4_address: 10.2.1.101
+  log_collector:
+    build: ./services/security/log_collector
+    restart: unless-stopped
+    cap_add:
+      - NET_ADMIN
+    networks:
+      security:
+        ipv4_address: 10.2.1.20
 
- # Green Server Host
- green_firewall:
-   build: ./services/firewalls/green
-   cap_add:
-     - NET_ADMIN
-   networks:
-     green:
-       ipv4_address: 10.3.0.1
+  vulnerability_scanner:
+    build: ./services/security/vulnerability_scanner
+    restart: unless-stopped
+    env_file:
+      - .env
+    privileged: true
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+    ports:
+      - "8834:8834"
+    networks:
+      security:
+        ipv4_address: 10.2.1.50
 
- green_router:
-   build: ./services/routers/green
-   cap_add:
-     - NET_ADMIN
-   networks:
-     green:
-       ipv4_address: 10.3.0.10
+  # ── Hosts ─────────────────────────────────────────────────────────────────
 
- green_nids:
-   build: ./services/nids/green
-   networks:
-     green:
-       ipv4_address: 10.3.0.40
+  service_x_host1:
+    build: ./services/hosts/service_x
+    restart: unless-stopped
+    cap_add:
+      - NET_ADMIN
+    networks:
+      service_x:
+        ipv4_address: 10.2.0.100
 
- green_host1:
-   build: ./services/hosts/green
-   networks:
-     green:
-       ipv4_address: 10.3.0.100
+  service_x_host2:
+    build: ./services/hosts/service_x
+    restart: unless-stopped
+    cap_add:
+      - NET_ADMIN
+    networks:
+      service_x:
+        ipv4_address: 10.2.0.101
 
- green_host2:
-   build: ./services/hosts/green
-   networks:
-     green:
-       ipv4_address: 10.3.0.101
+  green_host1:
+    build: ./services/hosts/green
+    restart: unless-stopped
+    cap_add:
+      - NET_ADMIN
+    networks:
+      green:
+        ipv4_address: 10.3.0.100
 
- # Red Server Host
- red_firewall:
-   build: ./services/firewalls/red
-   cap_add:
-     - NET_ADMIN
-   networks:
-     red:
-       ipv4_address: 10.4.0.1
+  green_host2:
+    build: ./services/hosts/green
+    restart: unless-stopped
+    cap_add:
+      - NET_ADMIN
+    networks:
+      green:
+        ipv4_address: 10.3.0.101
 
- red_router:
-   build: ./services/routers/red
-   cap_add:
-     - NET_ADMIN
-   networks:
-     red:
-       ipv4_address: 10.4.0.10
+  red_host1:
+    build: ./services/hosts/red
+    restart: unless-stopped
+    cap_add:
+      - NET_ADMIN
+    networks:
+      red:
+        ipv4_address: 10.4.0.100
 
- red_nids:
-   build: ./services/nids/red
-   networks:
-     red:
-       ipv4_address: 10.4.0.40
+  red_host2:
+    build: ./services/hosts/red
+    restart: unless-stopped
+    cap_add:
+      - NET_ADMIN
+    networks:
+      red:
+        ipv4_address: 10.4.0.101
 
- red_host1:
-   build: ./services/hosts/red
-   networks:
-     red:
-       ipv4_address: 10.4.0.100
+  dmz2_host1:
+    build: ./services/hosts/dmz2
+    restart: unless-stopped
+    cap_add:
+      - NET_ADMIN
+    networks:
+      dmz_2:
+        ipv4_address: 10.2.2.100
 
- red_host2:
-   build: ./services/hosts/red
-   networks:
-     red:
-       ipv4_address: 10.4.0.101
+  dmz2_host2:
+    build: ./services/hosts/dmz2
+    restart: unless-stopped
+    cap_add:
+      - NET_ADMIN
+    networks:
+      dmz_2:
+        ipv4_address: 10.2.2.101
+
+  ro_host1:
+    build: ./services/hosts/remote_office
+    restart: unless-stopped
+    cap_add:
+      - NET_ADMIN
+    networks:
+      remote_office:
+        ipv4_address: 192.168.0.100

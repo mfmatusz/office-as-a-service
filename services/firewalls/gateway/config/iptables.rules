@@ -1,0 +1,49 @@
+*filter
+:INPUT DROP [0:0]
+:FORWARD DROP [0:0]
+:OUTPUT ACCEPT [0:0]
+
+# IPSec/VPN — allow IKE and ESP on the firewall itself
+-A INPUT -p udp --dport 500 -j ACCEPT
+-A INPUT -p udp --dport 4500 -j ACCEPT
+-A INPUT -p esp -j ACCEPT
+-A OUTPUT -p udp --sport 500 -j ACCEPT
+-A OUTPUT -p udp --sport 4500 -j ACCEPT
+-A OUTPUT -p esp -j ACCEPT
+
+# ICMP to firewall
+-A INPUT -p icmp --icmp-type echo-request -j ACCEPT
+-A INPUT -p icmp --icmp-type echo-reply -j ACCEPT
+
+# ICMP forwarding between zones
+-A FORWARD -p icmp --icmp-type echo-request -j ACCEPT
+-A FORWARD -p icmp --icmp-type echo-reply -j ACCEPT
+
+# Internet → DMZ (policy table 2)
+# HTTPS for web services
+-A FORWARD -i eth0 -o eth1 -p tcp --dport 443 -j ACCEPT
+# IPSec VPN (IKE + NAT-T)
+-A FORWARD -i eth0 -o eth1 -p udp -m multiport --dports 500,4500 -j ACCEPT
+# OpenVPN
+-A FORWARD -i eth0 -o eth1 -p udp --dport 1194 -j ACCEPT
+# Drop all other inbound internet traffic
+-A FORWARD -i eth0 -j DROP
+
+# DMZ → Internet — allow outbound traffic
+-A FORWARD -i eth1 -o eth0 -j ACCEPT
+
+# Log dropped packets
+-A FORWARD -j LOG --log-prefix "GW_FW_DROP: "
+
+COMMIT
+
+*nat
+:PREROUTING ACCEPT [0:0]
+:INPUT ACCEPT [0:0]
+:OUTPUT ACCEPT [0:0]
+:POSTROUTING ACCEPT [0:0]
+
+# NAT for outbound traffic (masquerade behind internet-facing interface)
+-A POSTROUTING -o eth0 -j MASQUERADE
+
+COMMIT

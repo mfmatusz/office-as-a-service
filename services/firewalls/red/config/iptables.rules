@@ -1,0 +1,30 @@
+*filter
+:INPUT DROP [0:0]
+:FORWARD DROP [0:0]
+:OUTPUT ACCEPT [0:0]
+
+# ICMP to firewall
+-A INPUT -p icmp --icmp-type echo-request -j ACCEPT
+-A INPUT -p icmp --icmp-type echo-reply -j ACCEPT
+
+# ICMP forwarding between zones
+-A FORWARD -p icmp --icmp-type echo-request -j ACCEPT
+-A FORWARD -p icmp --icmp-type echo-reply -j ACCEPT
+
+# Policy table 9 rules
+# Administrative SSH from security zone to red zone
+-A FORWARD -s 10.2.1.0/24 -d 10.4.0.0/24 -p tcp --dport 22 -j ACCEPT
+# Syslog from red zone to security zone
+-A FORWARD -s 10.4.0.0/24 -d 10.2.1.0/24 -p udp --dport 514 -j ACCEPT
+# DNS from red zone to gateway DMZ
+-A FORWARD -s 10.4.0.0/24 -d 10.1.0.0/24 -p udp -m multiport --dports 53,514 -j ACCEPT
+# Vulnerability scanner access
+-A FORWARD -s 10.2.1.50 -j ACCEPT
+# Vulnerability scanner return traffic
+-A FORWARD -d 10.2.1.50 -j ACCEPT
+
+# Log and drop remaining traffic to red zone
+-A FORWARD -d 10.4.0.0/24 -j LOG --log-prefix "RED_FW_DROP: "
+-A FORWARD -d 10.4.0.0/24 -j DROP
+
+COMMIT
