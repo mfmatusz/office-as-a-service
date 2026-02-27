@@ -69,7 +69,6 @@ C_SX_NIDS=$(container_name service_x_nids)
 C_DMZ2=$(container_name dmz2_firewall)
 C_SEC=$(container_name security_firewall)
 C_RED_FW=$(container_name red_firewall)
-C_RO=$(container_name ro_firewall)
 C_SIEM=$(container_name siem)
 C_EDR=$(container_name edr)
 C_LOGCOL=$(container_name log_collector)
@@ -80,7 +79,8 @@ C_GR1=$(container_name green_host1)
 C_GR2=$(container_name green_host2)
 C_RED1=$(container_name red_host1)
 C_DMZ2H1=$(container_name dmz2_host1)
-C_RO1=$(container_name ro_host1)
+# C_RO=$(container_name ro_firewall)   # uncomment with remote_office segment
+# C_RO1=$(container_name ro_host1)     # uncomment with remote_office segment
 
 echo "================================================="
 echo " Office-as-a-Service — E2E Test Suite"
@@ -91,14 +91,14 @@ section "1. Container health"
 
 for svc in \
     main_firewall gateway_firewall dmz2_firewall security_firewall \
-    red_firewall ro_firewall gateway_dns service_x_dns \
+    red_firewall gateway_dns service_x_dns \
     gateway_nids service_x_nids vpn_controller \
     siem edr log_collector \
     service_x_host1 service_x_host2 \
     green_host1 green_host2 \
     red_host1 red_host2 \
-    dmz2_host1 dmz2_host2 \
-    ro_host1; do
+    dmz2_host1 dmz2_host2; do
+    # To include remote-office segment, add ro_firewall and ro_host1 to the list above
     c=$(container_name "$svc")
     running=$(docker inspect --format '{{.State.Running}}' "$c" 2>/dev/null || echo "false")
     if [ "$running" = "true" ]; then
@@ -123,7 +123,7 @@ ping_test "$C_GR1"    10.2.0.100 "green_host1 → service_x_host1 (10.2.0.100)"
 ping_test "$C_SX1"    10.2.1.30  "service_x_host1 → siem (10.2.1.30)"
 ping_test "$C_RED1"   10.4.0.2   "red_host1 → red_firewall (10.4.0.2)"
 ping_test "$C_DMZ2H1" 10.2.2.2   "dmz2_host1 → dmz2_firewall (10.2.2.2)"
-ping_test "$C_RO1"    192.168.0.2 "ro_host1 → ro_firewall (192.168.0.2)"
+# ping_test "$C_RO1"    192.168.0.2 "ro_host1 → ro_firewall (192.168.0.2)"   # uncomment with remote_office segment
 ping_test "$C_EDR"    10.2.1.30  "edr → siem (10.2.1.30)"
 ping_test "$C_LOGCOL" 10.2.1.30  "log_collector → siem (10.2.1.30)"
 
@@ -158,7 +158,7 @@ route_check "$C_GW"     "10.2.0.0/24" "gateway_firewall has route to service-X z
 route_check "$C_RED_FW" "10.2.0.0/24" "red_firewall has route to service-X zone"
 route_check "$C_SX1"    "10.2.0.3"    "service_x_host1 has default route via main_firewall"
 route_check "$C_GR1"    "10.3.0.3"    "green_host1 has default route via main_firewall"
-route_check "$C_RO1"    "192.168.0.2" "ro_host1 has default route via ro_firewall"
+# route_check "$C_RO1"    "192.168.0.2" "ro_host1 has default route via ro_firewall"   # uncomment with remote_office segment
 
 # ── Summary ───────────────────────────────────────────────────────────────────
 TOTAL=$((PASS + FAIL))

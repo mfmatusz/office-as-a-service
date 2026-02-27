@@ -38,10 +38,12 @@ networks:
         - subnet: 10.4.0.0/24
 
   # Remote office — connected via IPSec IKEv2 site-to-site VPN
-  remote_office:
-    ipam:
-      config:
-        - subnet: 192.168.0.0/24
+  # Uncomment to enable the remote-office segment (requires IPSec support on the host kernel)
+  # remote_office:
+  #   ipam:
+  #     config:
+  #       - subnet: 192.168.0.0/24
+
 
 services:
   # ── Firewalls ─────────────────────────────────────────────────────────────
@@ -110,21 +112,6 @@ services:
       service_x:
         ipv4_address: 10.2.0.4
 
-  ro_firewall:
-    build: ./services/firewalls/ro
-    restart: unless-stopped
-    privileged: true
-    sysctls:
-      - net.ipv4.ip_forward=1
-    cap_add:
-      - NET_ADMIN
-      - NET_RAW
-    environment:
-      - IPSEC_PSK=${IPSEC_PSK}
-    networks:
-      remote_office:
-        ipv4_address: 192.168.0.2
-
   red_firewall:
     build: ./services/firewalls/red
     restart: unless-stopped
@@ -137,6 +124,23 @@ services:
     networks:
       red:
         ipv4_address: 10.4.0.2
+
+  # ro_firewall — remote office firewall + IPSec IKEv2 VPN endpoint
+  # Uncomment together with remote_office network and ro_host1 to enable the remote-office segment
+  # ro_firewall:
+  #   build: ./services/firewalls/ro
+  #   restart: unless-stopped
+  #   privileged: true
+  #   sysctls:
+  #     - net.ipv4.ip_forward=1
+  #   cap_add:
+  #     - NET_ADMIN
+  #     - NET_RAW
+  #   environment:
+  #     - IPSEC_PSK=${IPSEC_PSK}
+  #   networks:
+  #     remote_office:
+  #       ipv4_address: 192.168.0.2
 
   # ── Network services ──────────────────────────────────────────────────────
 
@@ -214,20 +218,22 @@ services:
       security:
         ipv4_address: 10.2.1.20
 
-  vulnerability_scanner:
-    build: ./services/security/vulnerability_scanner
-    restart: unless-stopped
-    env_file:
-      - .env
-    privileged: true
-    cap_add:
-      - NET_ADMIN
-      - NET_RAW
-    ports:
-      - "8834:8834"
-    networks:
-      security:
-        ipv4_address: 10.2.1.50
+  # vulnerability_scanner — Tenable Nessus web UI on port 8834
+  # Uncomment to enable; requires a valid Nessus licence and NESSUS_USERNAME/NESSUS_PASSWORD in .env
+  # vulnerability_scanner:
+  #   build: ./services/security/vulnerability_scanner
+  #   restart: unless-stopped
+  #   env_file:
+  #     - .env
+  #   privileged: true
+  #   cap_add:
+  #     - NET_ADMIN
+  #     - NET_RAW
+  #   ports:
+  #     - "8834:8834"
+  #   networks:
+  #     security:
+  #       ipv4_address: 10.2.1.50
 
   # ── Hosts ─────────────────────────────────────────────────────────────────
 
@@ -303,11 +309,14 @@ services:
       dmz_2:
         ipv4_address: 10.2.2.101
 
-  ro_host1:
-    build: ./services/hosts/remote_office
-    restart: unless-stopped
-    cap_add:
-      - NET_ADMIN
-    networks:
-      remote_office:
-        ipv4_address: 192.168.0.100
+  # ro_host1 — remote office workstation
+  # Uncomment together with remote_office network and ro_firewall to enable the remote-office segment
+  # ro_host1:
+  #   build: ./services/hosts/remote_office
+  #   restart: unless-stopped
+  #   cap_add:
+  #     - NET_ADMIN
+  #   networks:
+  #     remote_office:
+  #       ipv4_address: 192.168.0.100
+
