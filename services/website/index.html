@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Office-as-a-Service</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: #0d1117;
+      color: #c9d1d9;
+      line-height: 1.7;
+    }
+    header {
+      background: #161b22;
+      border-bottom: 1px solid #30363d;
+      padding: 1.25rem 2rem;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    header h1 {
+      font-size: 1.4rem;
+      color: #58a6ff;
+      letter-spacing: 0.02em;
+    }
+    nav {
+      margin-left: auto;
+      display: flex;
+      gap: 1.5rem;
+    }
+    nav a {
+      color: #8b949e;
+      text-decoration: none;
+      font-size: 0.95rem;
+      transition: color 0.2s;
+    }
+    nav a:hover, nav a.active { color: #58a6ff; }
+    main {
+      max-width: 860px;
+      margin: 3rem auto;
+      padding: 0 1.5rem;
+    }
+    section#about {
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 8px;
+      padding: 2.5rem 2rem;
+      margin-bottom: 2rem;
+    }
+    section#about h2 {
+      font-size: 1.8rem;
+      color: #e6edf3;
+      margin-bottom: 1rem;
+      border-bottom: 2px solid #58a6ff;
+      padding-bottom: 0.5rem;
+      display: inline-block;
+    }
+    section#about p {
+      margin-bottom: 1rem;
+      color: #8b949e;
+      font-size: 1rem;
+    }
+    .features {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 1rem;
+      margin-top: 1.5rem;
+    }
+    .feature-card {
+      background: #0d1117;
+      border: 1px solid #30363d;
+      border-radius: 6px;
+      padding: 1rem 1.25rem;
+    }
+    .feature-card h3 {
+      color: #58a6ff;
+      font-size: 0.95rem;
+      margin-bottom: 0.4rem;
+    }
+    .feature-card p {
+      font-size: 0.88rem;
+      color: #8b949e;
+      margin-bottom: 0;
+    }
+    .tech-stack {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-top: 1.5rem;
+    }
+    .badge {
+      background: #21262d;
+      border: 1px solid #30363d;
+      border-radius: 4px;
+      padding: 0.25rem 0.65rem;
+      font-size: 0.82rem;
+      color: #8b949e;
+    }
+    footer {
+      text-align: center;
+      padding: 2rem;
+      font-size: 0.82rem;
+      color: #484f58;
+      border-top: 1px solid #21262d;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🏢 Office-as-a-Service</h1>
+    <nav>
+      <a href="#about" class="active">About</a>
+    </nav>
+  </header>
+
+  <main>
+    <section id="about">
+      <h2>About</h2>
+      <p>
+        <strong>Office-as-a-Service</strong> is a fully containerised enterprise-network
+        simulation built with Docker Compose. The environment models a realistic multi-zone
+        office network complete with firewalls, routing, IPSec site-to-site VPN, DNS,
+        network intrusion detection (Suricata), a SIEM, EDR, centralised log collection,
+        and a vulnerability scanner (Nessus).
+      </p>
+      <p>
+        The project is intended for security engineers, system administrators, and students
+        who want to explore enterprise network security hands-on — without needing physical
+        hardware — in an isolated, reproducible environment.
+      </p>
+
+      <div class="features">
+        <div class="feature-card">
+          <h3>🔥 Multi-zone Firewalls</h3>
+          <p>Six iptables-based firewall containers enforcing per-zone traffic policies across gateway, DMZ, service, green, red, and remote-office segments.</p>
+        </div>
+        <div class="feature-card">
+          <h3>🔒 IPSec IKEv2 VPN</h3>
+          <p>Site-to-site VPN tunnel between the gateway and remote office using strongSwan with AES-256 / SHA-384 / MODP-2048.</p>
+        </div>
+        <div class="feature-card">
+          <h3>🛡️ Intrusion Detection</h3>
+          <p>Suricata IDS deployed at two strategic points — the gateway DMZ and the service-X zone — for real-time traffic analysis.</p>
+        </div>
+        <div class="feature-card">
+          <h3>📊 Security Operations</h3>
+          <p>Centralised SIEM (rsyslog), EDR stub with auditd, and a log-aggregation pipeline feed all telemetry to a single pane of glass.</p>
+        </div>
+        <div class="feature-card">
+          <h3>🔍 Vulnerability Scanning</h3>
+          <p>Tenable Nessus provides credentialed and uncredentialed scanning across all network zones from the security infrastructure segment.</p>
+        </div>
+        <div class="feature-card">
+          <h3>🌐 DNS Resolution</h3>
+          <p>BIND9 recursive resolvers provide zone-aware DNS for both the gateway DMZ and the internal service-X network.</p>
+        </div>
+      </div>
+
+      <div class="tech-stack">
+        <span class="badge">Docker Compose</span>
+        <span class="badge">iptables</span>
+        <span class="badge">strongSwan</span>
+        <span class="badge">Suricata</span>
+        <span class="badge">BIND9</span>
+        <span class="badge">rsyslog</span>
+        <span class="badge">auditd</span>
+        <span class="badge">OpenVPN</span>
+        <span class="badge">Tenable Nessus</span>
+        <span class="badge">Ubuntu 20.04</span>
+        <span class="badge">nginx</span>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    Office-as-a-Service &mdash; Enterprise network simulation in Docker
+  </footer>
+</body>
+</html>

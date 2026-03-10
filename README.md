@@ -88,6 +88,13 @@ All firewalls run **iptables** in Docker containers with `NET_ADMIN` + `NET_RAW`
 | `log_collector` | `10.2.1.20` | Log aggregator forwarding to SIEM |
 | `vulnerability_scanner` | `10.2.1.50` | [Tenable Nessus](https://www.tenable.com/products/nessus) — web UI on port 8834 |
 
+### Website
+| Container | Role |
+|-----------|------|
+| `website` | nginx-based About page — web UI on port 8080 |
+
+The website is hosted in DMZ #2 (`10.2.2.10`) and serves an About page describing the project's architecture, features, and technology stack. It is available at **http://localhost:8080** once the stack is running.
+
 ### Hosts
 Simulated workstations/servers used to test connectivity and firewall rules:
 `service_x_host1/2`, `green_host1/2`, `red_host1/2`, `dmz2_host1/2`, `ro_host1`.
@@ -122,6 +129,8 @@ docker compose ps
 
 The Nessus web UI will be available at **https://localhost:8834** once the
 `vulnerability_scanner` container has finished initialising (≈ 1–2 minutes).
+
+The project website (About page) is available immediately at **http://localhost:8080**.
 
 ---
 
@@ -212,5 +221,6 @@ office-as-a-service/
     │   ├── log_collector/      # Log aggregator
     │   └── vulnerability_scanner/  # Tenable Nessus
     ├── hosts/                  # Simulated workstations per zone
-    └── vpn_controller/         # OpenVPN server stub
+    ├── vpn_controller/         # OpenVPN server stub
+    └── website/                # nginx About page (port 8080)
 ```
